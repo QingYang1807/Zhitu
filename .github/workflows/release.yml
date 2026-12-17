@@ -10,6 +10,10 @@ on:
         description: Existing version tag (e.g. v1.1.0)
         required: true
         type: string
+      dmg_sha256:
+        description: Optional SHA-256 of a locally verified DMG attached to a draft release. Leave empty to build on macOS.
+        required: false
+        type: string
 
 env:
   RELEASE_TAG: ${{ inputs.tag || github.ref_name }}
@@ -24,7 +28,7 @@ concurrency:
 jobs:
   release:
     name: Test, package and publish for Apple Silicon
-    runs-on: macos-26
+    runs-on: ${{ inputs.dmg_sha256 && 'ubuntu-latest' || 'macos-26' }}
     timeout-minutes: 20
     defaults:
       run:
@@ -42,15 +46,14 @@ jobs:
           ref: refs/tags/${{ env.RELEASE_TAG }}
           persist-credentials: false
 
-      - name: Check version and architecture
+      - name: Match the tagged source to its app version
         run: |
           set -euo pipefail
-          version="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' mac/Info.plist)"
+          version="$(python3 -c 'import plistlib; print(plistlib.load(open("mac/Info.plist", "rb"))["CFBundleShortVersionString"])')"
           if [[ "$RELEASE_TAG" != "v$version" ]]; then
             echo "::error::Tag must match CFBundleShortVersionString (v$version)"
             exit 1
           fi
-          test "$(uname -m)" = arm64
           git rev-parse HEAD
           echo "VERSION=$version" >> "$GITHUB_ENV"
 
@@ -58,15 +61,36 @@ jobs:
         working-directory: tests
         run: node --test model.cjs
 
-      - name: Build and test the native app
+      - name: Build and test the native app and verify the DMG
+        if: ${{ !inputs.dmg_sha256 }}
         run: |
+          test "$(uname -m)" = arm64
           ./scripts/build.sh
           dist/枝图.app/Contents/MacOS/Zhitu --self-test
+          ./scripts/dmg.sh
 
-      - name: Verify DMG and archive tagged source
+      - name: Verify the prebuilt DMG in the release draft
+        if: inputs.dmg_sha256
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          EXPECTED: ${{ inputs.dmg_sha256 }}
         run: |
           set -euo pipefail
-          ./scripts/dmg.sh
+          [[ "$EXPECTED" =~ ^[a-f0-9]{64}$ ]]
+          mkdir -p dist
+          cd dist
+          dmg="Zhitu-${VERSION}-macOS-arm64.dmg"
+          asset="$(gh api --paginate "repos/$GH_REPO/releases" | jq -ser --arg tag "$RELEASE_TAG" --arg name "$dmg" '
+            [ .[][] | select(.draft and .tag_name == $tag) | .assets[] | select(.name == $name and .state == "uploaded") ]
+            | if length == 1 then .[0].id else error("Expected one tagged draft DMG") end')"
+          gh api -H 'Accept: application/octet-stream' "repos/$GH_REPO/releases/assets/$asset" > "$dmg"
+          printf '%s  %s\n' "$EXPECTED" "$dmg" > "$dmg.sha256"
+          shasum -a 256 -c "$dmg.sha256"
+
+      - name: Archive tagged source
+        run: |
+          set -euo pipefail
           source_zip="Zhitu-${VERSION}-source.zip"
           git archive --format=zip --prefix="Zhitu-${VERSION}/" --output="dist/$source_zip" HEAD
           cd dist
@@ -78,17 +102,24 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
+          EXPECTED: ${{ inputs.dmg_sha256 }}
         run: |
           set -euo pipefail
           dmg="dist/Zhitu-${VERSION}-macOS-arm64.dmg"
           source_zip="dist/Zhitu-${VERSION}-source.zip"
           notes="docs/$RELEASE_TAG.md"
-          if [[ -s "$notes" ]]; then
-            details=(--notes-file "$notes")
+          if [[ -n "$EXPECTED" ]]; then
+            if [[ ! -s "$notes" ]]; then
+              notes="$RUNNER_TEMP/release.md"
+              echo "枝图 $VERSION · macOS Apple Silicon" > "$notes"
+            fi
+            gh release upload "$RELEASE_TAG" "$dmg.sha256" "$source_zip" "$source_zip.sha256" --clobber
+            gh release edit "$RELEASE_TAG" --title "枝图 $VERSION" --notes-file "$notes" --draft=false
           else
             details=(--generate-notes)
+            if [[ -s "$notes" ]]; then details=(--notes-file "$notes"); fi
+            gh release create "$RELEASE_TAG" --verify-tag --title "枝图 $VERSION" \
+              "${details[@]}" "$dmg" "$dmg.sha256" "$source_zip" "$source_zip.sha256"
           fi
-          gh release create "$RELEASE_TAG" --verify-tag --title "枝图 $VERSION" \
-            "${details[@]}" "$dmg" "$dmg.sha256" "$source_zip" "$source_zip.sha256"
           gh release view "$RELEASE_TAG" --json url,assets \
             --jq '.url, (.assets[] | "- " + .name)' >> "$GITHUB_STEP_SUMMARY"

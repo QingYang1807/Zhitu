@@ -96,6 +96,8 @@ Swift AppKit 管理窗口、文件面板、剪贴板和本地存储，WKWebView 
 
 已有标签尚未生成 Release 时，在 [Release Zhitu](https://github.com/QingYang1807/Zhitu/actions/workflows/release.yml) 选择 **Run workflow**，保留 `dev` 并填入标签名。工作流会检出该标签的源码进行构建，不会移动标签或覆盖已发布的版本。
 
+只有在托管 Mac 不可用时才需要备用流程。在本机从目标标签构建，运行下方的原生自测并执行 `./scripts/dmg.sh`。在该标签的 GitHub Release 草稿中只附上已验证的 DMG，再手动运行工作流，额外填写本地产生的 64 位 SHA-256 值。Actions 会在 Linux 上验证版本、运行数据测试并核对草稿附件的哈希值，然后从目标标签生成源码包、上传校验文件并发布草稿。常规推送标签仍会在 Mac 上自动构建和测试。
+
 ## 测试
 
 原生自测使用独立的临时画布目录和具名剪贴板。数据测试需要 Node.js，浏览器测试需要 Playwright 和 Chromium，先运行原生自测生成测试图片。
