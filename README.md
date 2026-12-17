@@ -1,12 +1,14 @@
 # 枝图 Zhitu
 
+[下载最新 macOS 版](https://github.com/QingYang1807/Zhitu/releases/latest) · [非商业许可](LICENSE) · [申请商业授权](https://github.com/QingYang1807/Zhitu/issues/new)
+
 枝图是一款本地优先的 Mac 绘图软件。44 种模板可以离线编辑，支持 draw.io 文件互通。配置自己的模型后，还能边聊边画。把一张图交给 AI 时，可以复制图片让它看布局，也可以交给它可编辑的 JSON，让它增删节点、改文案或调整连线。导回修改时，先查看差异，再决定是否应用。
 
 ![枝图的智能客服分流示例](docs/editor.png)
 
 ## 安装
 
-在 Apple Silicon Mac 上使用，系统要求为 macOS 14 或更高版本。打开 `Zhitu-1.1.0-macOS-arm64.dmg`，把「枝图」拖入「应用程序」。如需仅安装给当前用户，也可以拖入个人目录下的 Applications。
+在 Apple Silicon Mac 上使用，系统要求为 macOS 14 或更高版本。从 [GitHub Releases](https://github.com/QingYang1807/Zhitu/releases/latest) 下载以 `-macOS-arm64.dmg` 结尾的文件，打开后把「枝图」拖入「应用程序」。如需仅安装给当前用户，也可以拖入个人目录下的 Applications。
 
 此构建使用本地临时签名，未经 Apple Developer ID 签名和公证。macOS 可能拦截从网络下载的应用。请先核对来源与 SHA-256，也可以从源码构建。
 
@@ -69,6 +71,14 @@
 
 上述操作按选区生效，备份整图前请先取消选择。复制给 AI 的内容仍包含所选文字和几何数据。手动复制和导入不调用模型。暂不支持实时多人同步或直接读写 .excalidraw 工程。
 
+## 使用许可
+
+枝图的原创软件采用 [PolyForm Noncommercial 1.0.0](LICENSE)，源码公开，允许在许可范围内学习、使用、修改及非商业分发。分发时请附上许可条款或其网址，并保留 [NOTICE](NOTICE) 中的 Required Notice 声明。
+
+如需将枝图用于商业经营、集成到收费产品或作为付费服务提供，请先[联系 QingYang1807 申请商业授权](https://github.com/QingYang1807/Zhitu/issues/new)。请勿在公开的 Issue 中填写密钥、客户信息或合同等敏感内容。
+
+许可列明的教育机构、慈善组织、公共研究机构等享有相应使用许可，具体范围以英文原文为准。第三方组件遵循[各自的许可](web/vendor)。
+
 ## 开发
 
 Swift AppKit 管理窗口、文件面板、剪贴板和本地存储，WKWebView 加载应用包内的编辑器。构建需要 Apple Silicon Mac 和 Xcode Command Line Tools。使用本地画布无需 Node、网络服务或模型。
@@ -79,6 +89,12 @@ Swift AppKit 管理窗口、文件面板、剪贴板和本地存储，WKWebView 
 ```
 
 产物在 `dist/`。打包脚本会校验 DMG、只读挂载并比较应用内容，随后卸载并生成 SHA-256 校验文件。
+
+## 自动发布
+
+维护者更新 `mac/Info.plist` 中的版本号和构建号，提交到 `dev` 后推送对应的 `v主版本.次版本.修订号` 标签。[发布工作流](.github/workflows/release.yml) 会校验标签与应用版本、运行测试、构建并检查 DMG，再向 GitHub Release 上传安装包、对应提交的源码 ZIP 和两份 SHA-256 文件。存在 `docs/v版本号.md` 时会使用该文件作为发布说明。普通分支提交不会触发发布。
+
+## 测试
 
 原生自测使用独立的临时画布目录和具名剪贴板。数据测试需要 Node.js，浏览器测试需要 Playwright 和 Chromium，先运行原生自测生成测试图片。
 

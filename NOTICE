@@ -1,0 +1,14 @@
+Required Notice: Copyright (c) 2026 QingYang1807. Zhitu (枝图). https://github.com/QingYang1807/Zhitu
+
+Zhitu's original software is available under the PolyForm Noncommercial
+License 1.0.0. See LICENSE or https://polyformproject.org/licenses/noncommercial/1.0.0
+for the full terms. For commercial licensing, please contact QingYang1807
+through https://github.com/QingYang1807/Zhitu/issues/new.
+
+枝图原创软件采用 PolyForm Noncommercial 1.0.0 非商业许可。
+商业用途请先联系作者取得单独授权。许可范围以随附的 LICENSE 为准。
+如需商业授权，可在项目的 GitHub Issues 中提出申请，请勿公开敏感信息。
+
+Third-party components retain their own licenses. See web/vendor for
+the accompanying license texts and notices for Rough.js, Lucide, Dagre,
+Graphlib, Lodash, Apache ECharts, D3, ZRender, tslib and pako.

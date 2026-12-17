@@ -79,6 +79,8 @@ final class BranchApp: NSObject, NSApplicationDelegate, WKScriptMessageHandlerWi
         }
         let app = submenu("枝图")
         app.addItem(withTitle: "关于枝图", action: #selector(NSApplication.orderFrontStandardAboutPanel(_:)), keyEquivalent: "")
+        let license = app.addItem(withTitle: "软件许可与商业授权…", action: #selector(showLicense), keyEquivalent: "")
+        license.target = self
         app.addItem(.separator())
         app.addItem(withTitle: "隐藏枝图", action: #selector(NSApplication.hide(_:)), keyEquivalent: "h")
         app.addItem(withTitle: "退出枝图", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
@@ -131,6 +133,11 @@ final class BranchApp: NSObject, NSApplicationDelegate, WKScriptMessageHandlerWi
         let help = submenu("帮助")
         add(help, "枝图使用说明", "/", "help")
         NSApp.mainMenu = bar
+    }
+
+    @objc private func showLicense() {
+        guard let folder = Bundle.main.resourceURL else { return }
+        NSWorkspace.shared.activateFileViewerSelecting(["NOTICE", "LICENSE"].map { folder.appendingPathComponent($0) })
     }
 
     @objc private func dispatch(_ sender: NSMenuItem) {

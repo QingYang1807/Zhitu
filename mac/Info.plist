@@ -4,6 +4,7 @@
 <key>CFBundleIdentifier</key><string>local.qingyang.zhitu</string>
 <key>CFBundleName</key><string>枝图</string>
 <key>CFBundleDisplayName</key><string>枝图</string>
+<key>NSHumanReadableCopyright</key><string>© 2026 QingYang1807 · PolyForm Noncommercial 1.0.0 · 商业使用需另获授权</string>
 <key>CFBundleExecutable</key><string>Zhitu</string>
 <key>CFBundleIconFile</key><string>Zhitu.icns</string>
 <key>CFBundleDevelopmentRegion</key><string>zh_CN</string>
