@@ -1,6 +1,22 @@
 "use strict"
 const $ = (query) => document.querySelector(query)
-const native = window.webkit?.messageHandlers?.local
+const windows = !!window.zhituDesktop
+const native = window.zhituDesktop || window.webkit?.messageHandlers?.local
+const shortcut = (label) =>
+  windows
+    ? label
+        .replace(/⇧\s*⌘\s*/g, "Ctrl+Shift+")
+        .replace(/⌘\s*/g, "Ctrl+")
+        .replace(/⇧\s*/g, "Shift+")
+        .replaceAll("⌥", "Alt")
+        .replaceAll("↩", "Enter")
+    : label
+const trashName = windows ? "回收站" : "废纸篓"
+const publisher = {
+  website: "https://qingyang.ai/",
+  releases: "https://github.com/QingYang1807/Zhitu/releases/latest",
+  repository: "https://github.com/QingYang1807/Zhitu",
+}
 const bridge = (action, data = {}) => native.postMessage({ action, ...data })
 const esc = Draw.esc
 const icon = (name, size = 18) =>
@@ -15,9 +31,9 @@ const button = (act, name, title, kind = "icon", label = "", attr = "") =>
   '<button data-act="' +
   act +
   '" title="' +
-  esc(title) +
+  esc(shortcut(title)) +
   '" aria-label="' +
-  esc(title) +
+  esc(shortcut(title)) +
   '" class="' +
   kind +
   '" ' +
@@ -33,7 +49,7 @@ const menuItem = (act, name, label, key = "", active = false) =>
     name,
     label,
     "menuitem" + (active ? " active" : ""),
-    '<span class="ellip">' + esc(label) + "</span><kbd>" + esc(key) + "</kbd>",
+    '<span class="ellip">' + esc(label) + "</span><kbd>" + esc(shortcut(key)) + "</kbd>",
   )
 const tools = [
   ["select", "MousePointer2", "选择", "V"],
@@ -165,7 +181,7 @@ function hint() {
       : ["line", "arrow"].includes(state.tool)
         ? "从图形拖到另一图形即可连接　·　Esc 取消"
         : state.tool === "hand"
-          ? "拖动平移　·　⌘ 滚动缩放"
+          ? shortcut("拖动平移　·　⌘滚动缩放")
           : state.tool === "eraser"
             ? "点击或划过要擦除的元素"
             : "在画布上拖动绘制　·　Esc 取消"
@@ -394,7 +410,7 @@ async function save() {
   )
 }
 function activate(graph, key = Diagram.id("doc")) {
-  if (state.saveFailed && state.key) throw new Error("当前画布尚未保存，请先导出 JSON 备份，再按 ⌘S 重试")
+  if (state.saveFailed && state.key) throw new Error(shortcut("当前画布尚未保存，请先导出 JSON 备份，再按 ⌘S 重试"))
   state.graph = Diagram.validate(graph)
   state.key = key
   state.undo = []
@@ -872,16 +888,45 @@ function showImport(input = "") {
     state.selection.clear()
     change(() => (state.graph = result))
     fit()
-    toast("修改已应用 · ⌘Z 可撤销")
+    toast(shortcut("修改已应用 · ⌘Z 可撤销"))
   }
   source.value = input
   source.focus()
   preview(true)
 }
+function about() {
+  dialog(
+    "关于枝图与更新",
+    '<div class="product"><img src="logo.svg" width="52" height="52" alt=""><div><b>枝图 Zhitu</b><p>版本 <span id="appVersion">1.2.0</span> · ' +
+      (windows ? "Windows x64" : "macOS Apple Silicon") +
+      "</p></div></div>" +
+      '<p class="credit">由 <strong>林清扬 · Lin Qingyang</strong> 开发与发布</p>' +
+      '<div class="contacts">' +
+      button(
+        "external:website",
+        "Globe",
+        "访问作者网站",
+        "contact",
+        "<span>作者网站</span><strong>qingyang.ai</strong>" + icon("ArrowUpRight", 16),
+      ) +
+      button(
+        "external:repository",
+        "GitBranch",
+        "访问源码仓库",
+        "contact",
+        "<span>项目主页</span><strong>QingYang1807 / Zhitu</strong>" + icon("ArrowUpRight", 16),
+      ) +
+      "</div><p>从 GitHub Releases 获取官方安装包、版本说明与 SHA-256 校验文件。</p>" +
+      button("external:releases", "Download", "打开 GitHub 最新发布页", "primary updates", "查看最新版与下载") +
+      '<p class="copyright">© 2026 林清扬 · PolyForm Noncommercial 1.0.0<br>商业使用请先联系作者获取授权。</p>',
+  )
+}
 function help() {
   dialog(
     "使用枝图",
-    '<p>在「图表」中使用模板，双击统计图可改数据。在「AI 绘图」中配置兼容模型，讨论或直接生成图表。用 ⌘O 导入 draw.io 文件。</p><p>多选后可对齐、等距分布。按住 ⌥ 拖动暂停智能对齐。拖动图形四周的圆点可连接其他图形，拖动方块可调整大小。双击形状或线条即可输入文字。</p><hr><p><b>与 AI 协作</b>　复制 AI 数据，粘贴到对话中再说明需求。将回复的 JSON 粘回画布，检查预览后应用。未选中时复制整图，选中时包含选区内的连线及所选连线两端的节点。图片只传引用，完整 JSON 文件含原图。</p><div class="keys">' +
+    shortcut(
+      '<p>在「图表」中使用模板，双击统计图可改数据。在「AI 绘图」中配置兼容模型，讨论或直接生成图表。用 ⌘O 导入 draw.io 文件。</p><p>多选后可对齐、等距分布。按住 ⌥ 拖动暂停智能对齐。拖动图形四周的圆点可连接其他图形，拖动方块可调整大小。双击形状或线条即可输入文字。</p><hr><p><b>与 AI 协作</b>　复制 AI 数据，粘贴到对话中再说明需求。将回复的 JSON 粘回画布，检查预览后应用。未选中时复制整图，选中时包含选区内的连线及所选连线两端的节点。图片只传引用，完整 JSON 文件含原图。</p><div class="keys">',
+    ) +
       [
         ["复制图片", "⇧ ⌘ C"],
         ["复制 AI 数据", "⇧ ⌘ A"],
@@ -893,9 +938,11 @@ function help() {
         ["缩放 / 适应画布", "⌘ 滚动 / ⇧ 1"],
         ["取消操作", "Esc"],
       ]
-        .map((p) => "<span>" + p[0] + "</span><kbd>" + p[1] + "</kbd>")
+        .map((p) => "<span>" + p[0] + "</span><kbd>" + shortcut(p[1]) + "</kbd>")
         .join("") +
-      "</div>",
+      "</div><footer>" +
+      button("about", "Globe", "关于枝图与更新", "outline", "林清扬 · 关于枝图与更新") +
+      "</footer>",
   )
 }
 function rename() {
@@ -919,12 +966,16 @@ function rename() {
 }
 function trashBoard() {
   dialog(
-    "移到废纸篓？",
+    "移到" + trashName + "？",
     "<p>「" +
       esc(state.graph.title) +
-      "」会移到 Mac 废纸篓，之后可从那里恢复。也可以先导出 JSON 留存。</p><footer>" +
+      "」会移到" +
+      trashName +
+      "，之后可从那里恢复。也可以先导出 JSON 留存。</p><footer>" +
       button("close", "", "取消", "", "取消") +
-      '<button class="danger outline" id="confirmTrash">移到废纸篓</button></footer>',
+      '<button class="danger outline" id="confirmTrash">移到' +
+      trashName +
+      "</button></footer>",
   )
   $("#confirmTrash").onclick = () =>
     run(async () => {
@@ -932,7 +983,7 @@ function trashBoard() {
       await bridge("trash", { key: state.key })
       state.key = ""
       await resume()
-      toast("画布已移到废纸篓")
+      toast("画布已移到" + trashName)
     })
 }
 async function addImage(src) {
@@ -1000,6 +1051,11 @@ async function action(cmd, anchor = $("#title")) {
   if (cmd === "close") return modal.close()
   const split = cmd.indexOf(":"),
     value = cmd.slice(split + 1)
+  if (cmd.startsWith("external:") && Object.hasOwn(publisher, value)) {
+    if (native) return bridge("external", { key: value })
+    window.open(publisher[value], "_blank", "noopener,noreferrer")
+    return
+  }
   if (cmd.startsWith("doc:")) return openDoc(value)
   if (cmd.startsWith("layer:")) {
     tool("select")
@@ -1020,6 +1076,8 @@ async function action(cmd, anchor = $("#title")) {
   }
   const one = chosen()[0]
   switch (cmd) {
+    case "about":
+      return about()
     case "gallery":
       return gallery()
     case "studio":
@@ -1033,8 +1091,10 @@ async function action(cmd, anchor = $("#title")) {
           menuItem("rename", "PencilLine", "重命名") +
           menuItem("example", "LayoutTemplate", "新建示例") +
           (native
-            ? menuItem("reveal", "Folder", "在访达中显示") + menuItem("trash", "Trash2", "将当前画布移到废纸篓…")
+            ? menuItem("reveal", "Folder", windows ? "在文件资源管理器中显示" : "在访达中显示") +
+              menuItem("trash", "Trash2", "将当前画布移到" + trashName + "…")
             : "") +
+          menuItem("about", "Globe", "关于枝图与更新", "林清扬") +
           '<hr><div class="caption">本地画布</div>' +
           (await listDocs())
             .map((d) =>

@@ -6,7 +6,9 @@ async function settings(back = false) {
       (config.hasKey === "yes" ? "留空使用已保存的密钥" : "本地服务可留空") +
       '"></label><label class="check" ' +
       (config.hasKey === "yes" ? "" : "hidden") +
-      '><input type="checkbox" id="clearKey">删除已保存的密钥</label><label>模型<div class="row"><input id="modelId" list="available" placeholder="获取列表或填写模型 ID" spellcheck="false"><button id="requestModels" class="outline">获取模型列表</button></div><datalist id="available"></datalist></label><select id="modelChoice" aria-label="可用模型" hidden></select><p>支持 OpenAI 兼容接口。只填主机时自动补 /v1。密钥存入 macOS 钥匙串，切换地址后需重新填写。</p><div id="apiStatus" role="status"></div></div><footer><button id="back">取消</button><button id="keep" class="primary">保存并绘图</button></footer>',
+      '><input type="checkbox" id="clearKey">删除已保存的密钥</label><label>模型<div class="row"><input id="modelId" list="available" placeholder="获取列表或填写模型 ID" spellcheck="false"><button id="requestModels" class="outline">获取模型列表</button></div><datalist id="available"></datalist></label><select id="modelChoice" aria-label="可用模型" hidden></select><p>支持 OpenAI 兼容接口。只填主机时自动补 /v1。密钥' +
+      (windows ? "由 Windows 当前用户加密保存" : "存入 macOS 钥匙串") +
+      '，切换地址后需重新填写。</p><div id="apiStatus" role="status"></div></div><footer><button id="back">取消</button><button id="keep" class="primary">保存并绘图</button></footer>',
   )
   const base = $("#baseUrl"),
     key = $("#apiKey"),
@@ -33,7 +35,7 @@ async function settings(back = false) {
   $("#back").onclick = () => (back ? studio() : modal.close())
   if (!native) {
     $("#requestModels").disabled = $("#keep").disabled = true
-    status.textContent = "请在枝图 Mac 客户端中配置和调用模型。"
+    status.textContent = "请在枝图桌面客户端中配置和调用模型。"
     return
   }
   async function submit(save) {

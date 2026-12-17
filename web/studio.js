@@ -56,7 +56,9 @@ async function studio() {
       typeOptions(Plans.diagrams) +
       '</optgroup><optgroup label="数据与统计">' +
       typeOptions(Charts.names) +
-      '</optgroup></select><div class="grow"></div><button id="make" title="根据对话生成完整图">根据讨论画图</button><button id="send" class="primary" title="发送 ⌘↩">发送</button></div></div><label class="check"><input type="checkbox" id="includeBoard">附上当前' +
+      '</optgroup></select><div class="grow"></div><button id="make" title="根据对话生成完整图">根据讨论画图</button><button id="send" class="primary" title="发送 ' +
+      shortcut("⌘↩") +
+      '">发送</button></div></div><label class="check"><input type="checkbox" id="includeBoard">附上当前' +
       (state.selection.size ? "选区" : "画布") +
       '数据（不含图片）</label></div><div class="result"><div class="row"><b id="resultTitle">绘图预览</b><div class="grow"></div><select id="pace" aria-label="生成方式"><option value="all">一次性</option><option value="step">逐步画</option></select></div><div id="generated" class="visual"></div><div class="row" id="playback"><button id="prev">上一步</button><button id="play">播放</button><button id="next">下一步</button><span id="counter"></span><button id="end">完成全部</button></div></div></div><footer><span id="privacy" class="muted"></span><div class="grow"></div>' +
       destination +

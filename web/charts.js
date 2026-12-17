@@ -284,7 +284,7 @@ const Charts = (() => {
       animation: false,
       color: colors,
       backgroundColor: "#ffffff",
-      textStyle: { fontFamily: "PingFang SC, sans-serif", color: "#37425c", fontSize: 14 },
+      textStyle: { fontFamily: "PingFang SC, Microsoft YaHei UI, sans-serif", color: "#37425c", fontSize: 14 },
       title: {
         text: c.title,
         left: "center",

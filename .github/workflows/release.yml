@@ -2,6 +2,7 @@ name: Release Zhitu
 
 on:
   push:
+    branches: [dev]
     tags:
       - 'v[0-9]+.[0-9]+.[0-9]+'
   workflow_dispatch:
@@ -26,8 +27,54 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  windows:
+    name: Package and test Windows x64
+    runs-on: windows-latest
+    permissions:
+      contents: read
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          ref: ${{ inputs.tag && format('refs/tags/{0}', inputs.tag) || github.sha }}
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: windows/package-lock.json
+
+      - name: Install pinned build tools
+        working-directory: windows
+        run: npm ci --no-audit --no-fund
+
+      - name: Build Windows installer and standalone ZIP
+        working-directory: windows
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+        run: npm run dist
+
+      - name: Launch extracted ZIP, install, launch and uninstall
+        shell: pwsh
+        run: ./windows/verify.ps1
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: windows-x64
+          path: |
+            dist/windows/*-Setup.exe
+            dist/windows/*-Setup.exe.sha256
+            dist/windows/*-Windows-x64.zip
+            dist/windows/*-Windows-x64.zip.sha256
+          compression-level: 0
+          retention-days: 7
+          if-no-files-found: error
+
   release:
-    name: Test, package and publish for Apple Silicon
+    name: Publish macOS and Windows packages
+    needs: windows
+    if: github.ref_type == 'tag' || github.event_name == 'workflow_dispatch'
     runs-on: ${{ inputs.dmg_sha256 && 'ubuntu-latest' || 'macos-26' }}
     timeout-minutes: 20
     defaults:
@@ -98,6 +145,19 @@ jobs:
           shasum -a 256 "$source_zip" > "$source_zip.sha256"
           shasum -a 256 -c "$source_zip.sha256"
 
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: windows-x64
+          path: dist
+
+      - name: Verify Windows release files
+        working-directory: dist
+        run: |
+          set -euo pipefail
+          for name in "Zhitu-${VERSION}-Windows-x64-Setup.exe" "Zhitu-${VERSION}-Windows-x64.zip"; do
+            shasum -a 256 -c "$name.sha256"
+          done
+
       - name: Publish GitHub Release
         env:
           GH_TOKEN: ${{ github.token }}
@@ -108,18 +168,19 @@ jobs:
           dmg="dist/Zhitu-${VERSION}-macOS-arm64.dmg"
           source_zip="dist/Zhitu-${VERSION}-source.zip"
           notes="docs/$RELEASE_TAG.md"
+          assets=("$dmg.sha256" "$source_zip" "$source_zip.sha256" dist/Zhitu-"${VERSION}"-Windows-x64*)
           if [[ -n "$EXPECTED" ]]; then
             if [[ ! -s "$notes" ]]; then
               notes="$RUNNER_TEMP/release.md"
               echo "枝图 $VERSION · macOS Apple Silicon" > "$notes"
             fi
-            gh release upload "$RELEASE_TAG" "$dmg.sha256" "$source_zip" "$source_zip.sha256" --clobber
+            gh release upload "$RELEASE_TAG" "${assets[@]}" --clobber
             gh release edit "$RELEASE_TAG" --title "枝图 $VERSION" --notes-file "$notes" --draft=false
           else
             details=(--generate-notes)
             if [[ -s "$notes" ]]; then details=(--notes-file "$notes"); fi
             gh release create "$RELEASE_TAG" --verify-tag --title "枝图 $VERSION" \
-              "${details[@]}" "$dmg" "$dmg.sha256" "$source_zip" "$source_zip.sha256"
+              "${details[@]}" "$dmg" "${assets[@]}"
           fi
           gh release view "$RELEASE_TAG" --json url,assets \
             --jq '.url, (.assets[] | "- " + .name)' >> "$GITHUB_STEP_SUMMARY"

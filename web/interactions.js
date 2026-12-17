@@ -432,9 +432,12 @@ window.onkeydown = (e) => {
   if (!mod && key === "enter" && e.target.matches("button")) return
   const cmd = mod
     ? (e.shiftKey
-        ? { z: "redo", c: "png", a: "ai", v: "import", g: "ungroup", "+": "in" }
+        ? { s: "save:json", z: "redo", c: "png", a: "ai", v: "import", g: "ungroup", "+": "in" }
         : {
             z: "undo",
+            y: "redo",
+            j: "studio",
+            ",": "provider",
             a: "selectAll",
             d: "duplicate",
             g: "group",

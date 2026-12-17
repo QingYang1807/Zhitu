@@ -78,7 +78,7 @@ final class BranchApp: NSObject, NSApplicationDelegate, WKScriptMessageHandlerWi
             item.keyEquivalentModifierMask = shift ? [.command, .shift] : [.command]
         }
         let app = submenu("枝图")
-        app.addItem(withTitle: "关于枝图", action: #selector(NSApplication.orderFrontStandardAboutPanel(_:)), keyEquivalent: "")
+        add(app, "关于枝图与更新…", "", "about")
         let license = app.addItem(withTitle: "软件许可与商业授权…", action: #selector(showLicense), keyEquivalent: "")
         license.target = self
         app.addItem(.separator())
@@ -224,6 +224,12 @@ final class BranchApp: NSObject, NSApplicationDelegate, WKScriptMessageHandlerWi
                 try provider.handle(action, body, reply: replyHandler)
             case "list": replyHandler(try list(), nil)
             case "read": replyHandler(try String(contentsOf: board(key), encoding: .utf8), nil)
+            case "external":
+                let links = ["website": "https://qingyang.ai/",
+                             "repository": "https://github.com/QingYang1807/Zhitu",
+                             "releases": "https://github.com/QingYang1807/Zhitu/releases/latest"]
+                guard let link = links[key], let url = URL(string: link) else { throw LocalError.invalid("未知链接") }
+                replyHandler(NSWorkspace.shared.open(url), nil)
             case "reveal":
                 NSWorkspace.shared.activateFileViewerSelecting([try board(key)])
                 replyHandler(true,nil)
@@ -308,6 +314,9 @@ final class BranchApp: NSObject, NSApplicationDelegate, WKScriptMessageHandlerWi
                 try rep.representation(using: .png, properties: [:])?.write(to: out.appendingPathComponent("mac.png"))
             }
             let checks = try await web.callAsyncJavaScript("""
+              await action("about")
+              if(document.querySelector('#appVersion').textContent!==version||!document.querySelector('#modal').textContent.includes('林清扬'))throw Error("Publisher")
+              await action("close")
               const kinds=Object.keys(Plans.names)
               for(const k of kinds){
                 const s=Plans.build(Plans.sample(k))
@@ -320,7 +329,7 @@ final class BranchApp: NSObject, NSApplicationDelegate, WKScriptMessageHandlerWi
               const image=await Draw.png(plot)
               if(!image.startsWith("data:image/png"))throw Error('chart PNG')
               return kinds.length
-            """, arguments: [:], in: nil, contentWorld: .page)
+            """, arguments: ["version": Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? ""], in: nil, contentWorld: .page)
             print("Chart rendering and draw.io round trips: \(checks ?? "")")
             if CommandLine.arguments.contains("--local-model") {
                 let flow = try await web.callAsyncJavaScript("""

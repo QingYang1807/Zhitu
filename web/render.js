@@ -2,7 +2,7 @@ const Draw = (() => {
   const ns = "http://www.w3.org/2000/svg"
   const sketch = rough.svg(document.createElementNS(ns, "svg"))
   const ctx = document.createElement("canvas").getContext("2d")
-  const family = "-apple-system,BlinkMacSystemFont,PingFang SC,Hiragino Sans GB,Arial,sans-serif"
+  const family = "-apple-system,BlinkMacSystemFont,PingFang SC,Hiragino Sans GB,Microsoft YaHei UI,Arial,sans-serif"
   const esc = (value) =>
     String(value).replace(
       /[&<>"']/g,

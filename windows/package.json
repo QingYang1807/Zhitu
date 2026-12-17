@@ -1,0 +1,48 @@
+{
+  "name": "zhitu",
+  "productName": "Zhitu",
+  "version": "1.2.0",
+  "description": "枝图 · 本地绘图与 AI 协作",
+  "author": { "name": "林清扬 · Lin Qingyang", "url": "https://qingyang.ai/" },
+  "homepage": "https://qingyang.ai/",
+  "license": "PolyForm-Noncommercial-1.0.0",
+  "private": true,
+  "main": "main.cjs",
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --win nsis zip --x64 --publish never"
+  },
+  "devDependencies": {
+    "electron": "45.8.1",
+    "electron-builder": "26.18.0"
+  },
+  "build": {
+    "appId": "ai.qingyang.zhitu",
+    "copyright": "© 2026 林清扬 · QingYang1807 · qingyang.ai",
+    "directories": { "output": "../dist/windows" },
+    "files": ["main.cjs", "preload.cjs", "provider.cjs", "icon.png"],
+    "extraResources": [
+      { "from": "../web", "to": "web" }
+    ],
+    "extraFiles": [
+      { "from": "../LICENSE", "to": "LICENSE-Zhitu.txt" },
+      { "from": "../NOTICE", "to": "NOTICE-Zhitu.txt" },
+      { "from": "README.txt", "to": "README-Zhitu.txt" }
+    ],
+    "win": {
+      "icon": "icon.png",
+      "publisherName": "林清扬 · Lin Qingyang",
+      "artifactName": "Zhitu-${version}-Windows-x64.${ext}"
+    },
+    "nsis": {
+      "artifactName": "Zhitu-${version}-Windows-x64-Setup.exe",
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "shortcutName": "枝图 Zhitu",
+      "uninstallDisplayName": "枝图 Zhitu",
+      "runAfterFinish": true,
+      "deleteAppDataOnUninstall": false
+    }
+  }
+}

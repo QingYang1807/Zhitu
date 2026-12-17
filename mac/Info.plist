@@ -4,13 +4,13 @@
 <key>CFBundleIdentifier</key><string>local.qingyang.zhitu</string>
 <key>CFBundleName</key><string>枝图</string>
 <key>CFBundleDisplayName</key><string>枝图</string>
-<key>NSHumanReadableCopyright</key><string>© 2026 QingYang1807 · PolyForm Noncommercial 1.0.0 · 商业使用需另获授权</string>
+<key>NSHumanReadableCopyright</key><string>© 2026 林清扬 · qingyang.ai · PolyForm Noncommercial 1.0.0 · 商业使用需另获授权</string>
 <key>CFBundleExecutable</key><string>Zhitu</string>
 <key>CFBundleIconFile</key><string>Zhitu.icns</string>
 <key>CFBundleDevelopmentRegion</key><string>zh_CN</string>
 <key>CFBundlePackageType</key><string>APPL</string>
-<key>CFBundleVersion</key><string>2</string>
-<key>CFBundleShortVersionString</key><string>1.1.0</string>
+<key>CFBundleVersion</key><string>3</string>
+<key>CFBundleShortVersionString</key><string>1.2.0</string>
 <key>LSMinimumSystemVersion</key><string>14.0</string>
 <key>NSHighResolutionCapable</key><true/>
 <key>NSAppTransportSecurity</key><dict><key>NSAllowsLocalNetworking</key><true/></dict>
