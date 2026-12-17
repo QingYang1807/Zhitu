@@ -1,6 +1,6 @@
 "use strict"
 
-const { app, BrowserWindow, clipboard, dialog, ipcMain, nativeImage, safeStorage, shell } = require("electron")
+const { app, BrowserWindow, clipboard, ClipboardItem, dialog, ipcMain, safeStorage, shell } = require("electron")
 const fs = require("node:fs")
 const path = require("node:path")
 const os = require("node:os")
@@ -82,6 +82,7 @@ function registerBridge() {
       event.senderFrame.url !== pathToFileURL(web).href
     )
       throw Error("无效窗口")
+    if (testing) console.log("Testing", request.action)
     switch (request.action) {
       case "list":
         return listBoards()
@@ -113,18 +114,22 @@ function registerBridge() {
       }
       case "copy": {
         if (request.kind === "png") {
-          const image = nativeImage.createFromBuffer(png(request.value))
-          if (image.isEmpty()) throw Error("图片生成失败")
-          clipboard.writeImage(image)
-        } else clipboard.writeText(request.value)
+          const blob = new Blob([png(request.value)], { type: "image/png" })
+          await clipboard.write([new ClipboardItem({ "image/png": blob })])
+        } else await clipboard.writeText(request.value)
         return true
       }
       case "paste": {
-        const text = clipboard.readText()
-        if (text) return { image: false, value: text }
-        const image = clipboard.readImage()
-        if (image.isEmpty()) throw Error("剪贴板里没有文字或图片")
-        return { image: true, value: image.toDataURL() }
+        const items = await clipboard.read()
+        const text = items.find((item) => item.types.includes("text/plain"))
+        if (text) return { image: false, value: await (await text.getType("text/plain")).text() }
+        const image = items.find((item) => item.types.includes("image/png"))
+        if (!image) throw Error("剪贴板里没有文字或图片")
+        const blob = await image.getType("image/png")
+        return {
+          image: true,
+          value: "data:image/png;base64," + Buffer.from(await blob.arrayBuffer()).toString("base64"),
+        }
       }
       case "external":
         if (!Object.hasOwn(tools, request.key)) throw Error("未知链接")

@@ -25,6 +25,17 @@ async function verify() {
   try {
     await page.goto(pathToFileURL(path.resolve("../web/index.html")).href)
     await page.waitForFunction(() => state.ready)
+    await page.click("#brand")
+    await act("about")
+    assert.equal(await page.textContent("#appVersion"), require("../windows/package.json").version)
+    assert.match(await page.textContent("#modal"), /林清扬 · Lin Qingyang/)
+    assert.equal(await page.evaluate(() => publisher.website), "https://qingyang.ai/")
+    assert.equal(await page.evaluate(() => publisher.releases), "https://github.com/QingYang1807/Zhitu/releases/latest")
+    for (const target of ["website", "releases", "repository"]) {
+      assert.ok(await page.locator('[data-act="external:' + target + '"]').isVisible())
+    }
+    await capture("about")
+    await act("close")
     await act("gallery")
     await capture("catalog")
     const kinds = await page.locator(".catalogList button").evaluateAll((bs) => bs.map((b) => b.dataset.kind))

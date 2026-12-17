@@ -45,6 +45,10 @@ jobs:
           cache: npm
           cache-dependency-path: windows/package-lock.json
 
+      - name: Test diagram data and model requests
+        working-directory: tests
+        run: node --test model.cjs windows.cjs
+
       - name: Install pinned build tools
         working-directory: windows
         run: npm ci --no-audit --no-fund
@@ -106,7 +110,7 @@ jobs:
 
       - name: Test diagram data
         working-directory: tests
-        run: node --test model.cjs
+        run: node --test model.cjs windows.cjs
 
       - name: Build and test the native app and verify the DMG
         if: ${{ !inputs.dmg_sha256 }}
@@ -172,7 +176,7 @@ jobs:
           if [[ -n "$EXPECTED" ]]; then
             if [[ ! -s "$notes" ]]; then
               notes="$RUNNER_TEMP/release.md"
-              echo "枝图 $VERSION · macOS Apple Silicon" > "$notes"
+              echo "枝图 $VERSION · Windows x64 / macOS Apple Silicon" > "$notes"
             fi
             gh release upload "$RELEASE_TAG" "${assets[@]}" --clobber
             gh release edit "$RELEASE_TAG" --title "枝图 $VERSION" --notes-file "$notes" --draft=false

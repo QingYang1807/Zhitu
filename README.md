@@ -1,25 +1,37 @@
 # 枝图 Zhitu
 
-[下载最新 macOS 版](https://github.com/QingYang1807/Zhitu/releases/latest) · [非商业许可](LICENSE) · [申请商业授权](https://github.com/QingYang1807/Zhitu/issues/new)
+由 [林清扬 · Lin Qingyang](https://qingyang.ai/)（[QingYang1807](https://github.com/QingYang1807)）开发与发布。
 
-枝图是一款本地优先的 Mac 绘图软件。44 种模板可以离线编辑，支持 draw.io 文件互通。配置自己的模型后，还能边聊边画。把一张图交给 AI 时，可以复制图片让它看布局，也可以交给它可编辑的 JSON，让它增删节点、改文案或调整连线。导回修改时，先查看差异，再决定是否应用。
+[下载 Windows 和 macOS 最新版](https://github.com/QingYang1807/Zhitu/releases/latest) · [非商业许可](LICENSE) · [申请商业授权](https://github.com/QingYang1807/Zhitu/issues/new)
+
+枝图是一款在 Windows 和 macOS 上本地运行的绘图软件。44 种模板可以离线编辑，支持 draw.io 文件互通。配置自己的模型后，还能边聊边画。把一张图交给 AI 时，可以复制图片让它看布局，也可以交给它可编辑的 JSON，让它增删节点、改文案或调整连线。导回修改时，先查看差异，再决定是否应用。
 
 ![枝图的智能客服分流示例](docs/editor.png)
 
-## 安装
+## 安装与更新
 
-在 Apple Silicon Mac 上使用，系统要求为 macOS 14 或更高版本。从 [GitHub Releases](https://github.com/QingYang1807/Zhitu/releases/latest) 下载以 `-macOS-arm64.dmg` 结尾的文件，打开后把「枝图」拖入「应用程序」。如需仅安装给当前用户，也可以拖入个人目录下的 Applications。
+从 [官方发布页](https://github.com/QingYang1807/Zhitu/releases/latest) 选择适合你的文件。三个版本都能离线画图，无需另装 Node.js 或配置模型。
 
-此构建使用本地临时签名，未经 Apple Developer ID 签名和公证。macOS 可能拦截从网络下载的应用。请先核对来源与 SHA-256，也可以从源码构建。
+| 平台 | 文件名结尾 | 安装和启动 |
+| --- | --- | --- |
+| Windows 10 / 11 x64 安装版 | `-Windows-x64-Setup.exe` | 运行安装程序，按提示选择目录。从开始菜单打开「枝图 Zhitu」。 |
+| Windows 10 / 11 x64 免安装版 | `-Windows-x64.zip` | 全部解压到新文件夹，双击其中的 `Zhitu.exe`。保留同目录的 `resources`、`locales` 和其他文件。 |
+| macOS 14+，Apple Silicon | `-macOS-arm64.dmg` | 打开镜像，把「枝图」拖入「应用程序」或个人目录下的 Applications。 |
+
+点击左上角 **枝图 → 关于枝图与更新 → 查看最新版与下载** 即可打开最新发布页，也可以从这里访问[作者网站](https://qingyang.ai/)。更新前先退出旧版本。安装版运行新版安装程序，免安装版解压到新的文件夹，Mac 版替换原应用。`-source.zip` 是供开发者使用的源码包。
+
+Windows 包未使用代码签名证书，Windows 可能显示「未知发布者」。Mac 包使用本地临时签名，未经 Apple Developer ID 签名和公证。建议核对下载来源和同名 `.sha256` 校验文件。Windows 可在 PowerShell 运行 `Get-FileHash -Algorithm SHA256 文件路径`，Mac 可用 `shasum -a 256 文件路径`。
 
 ## 画图和管理画布
 
-- 点击左上角的 **＋** 新建空白画布。点击画布名切换、重命名、打开示例或在访达中定位文件。
+以下快捷键中的 ⌘、⇧ 和 ⌥ 在 Windows 上分别对应 Ctrl、Shift 和 Alt。例如 Ctrl+Shift+C 复制图片，Ctrl+Shift+A 复制 AI 数据。
+
+- 点击左上角的 **＋** 新建空白画布。点击画布名切换、重命名、打开示例或在文件资源管理器或访达中定位文件。
 - 双击空白处添加文字，双击图形或连线进行编辑。回车确认，Shift + 回车在节点里换行。
 - 拖动选中图形的圆点连接另一图形，拖动四角方块调整大小。移动节点后连线会跟随。右侧属性面板可调整填充、描边、字号和图标，或切换规整与手绘样式。
 - 按住空格拖动画布，按住 ⇧ 多选，按 ⌘G 组合，按 ⇧⌘G 取消组合。拖入 PNG 或 JPEG 可以在图中使用图片。
 - 多选后在属性面板顶部或「排列」菜单中对齐左右边、上下边或中心。选中三个以上图形可水平、垂直等距分布。组合按整体计算。按住 ⌥ 拖动暂时跳过智能参考线。
-- 结束编辑后画布自动写入 `~/Library/Application Support/Zhitu/Boards/`。撤销历史仅保留在当前画布的本次编辑中，重要版本请另行导出完整 JSON。
+- Windows 安装版和免安装版共用当前用户的 `%APPDATA%\Zhitu\Boards`，画布独立于程序目录。Mac 版画布保存在 `~/Library/Application Support/Zhitu/Boards/`。撤销历史仅保留在当前画布的本次编辑中，重要版本请另行导出完整 JSON。
 
 ## 用模板作图
 
@@ -42,7 +54,7 @@
 2. 兼容 OpenAI 风格的 GET `/models` 与 POST `/chat/completions`。只填主机会补 `/v1`，显式路径会保留。例如本机 Ollama 可填 `http://127.0.0.1:11434/v1`，无鉴权时留空密钥。使用远程服务请用 HTTPS。
 3. 「直接画图」可输入「画饼图，文学 50、科学 30、历史 20」。「问答画图」可从「我需要一张报销流程图」开始，回答模型的追问。「头脑风暴」先讨论备选思路，再选择方向点「根据讨论画图」。
 4. 「一次性」显示完整结果。「逐步画」将同一份方案按节点、消息或数据逐步展示，支持播放、暂停、前后步和采用当前步骤。可以继续对话改图，再放进新画布或插入当前画布。
-5. API Key 由 macOS 钥匙串保存，不写进图、导出文件或对话。模型选择保存在本机。仅在主动获取列表或发送消息时访问所填地址。发送时包含当前会话的对话记录。只有勾选「附上当前画布／选区数据」才附带相应画布内容，统计图数值和文字会随之发送，位图只提供引用。对话暂存在内存，点「新对话」清空。模型可能误解需求，请先检查预览。
+5. API Key 在 Windows 上按当前系统用户加密保存，在 Mac 上由钥匙串保存，不写进图、导出文件或对话。模型选择保存在本机。仅在主动获取列表或发送消息时访问所填地址。发送时包含当前会话的对话记录。只有勾选「附上当前画布／选区数据」才附带相应画布内容，统计图数值和文字会随之发送，位图只提供引用。对话暂存在内存，点「新对话」清空。模型可能误解需求，请先检查预览。
 
 ![本机对话和生成结果](docs/ai-chat.png)
 
@@ -81,6 +93,22 @@
 
 ## 开发
 
+### Windows x64
+
+使用 Electron 加载与 Mac 版相同的本地编辑器。在 Windows x64 上安装 Node.js 24 后，在 PowerShell 中执行以下命令。
+
+```powershell
+cd windows
+npm ci
+npm run dist
+./verify.ps1
+```
+
+产物和校验文件保存在 `dist/windows/`。验证脚本会解压 ZIP、安装并卸载 EXE 版，分别启动程序测试本地存储、剪贴板与密钥加密。请在没有安装枝图的测试账号中运行，脚本会操作该账号的安装记录和剪贴板。
+
+### macOS
+
+
 Swift AppKit 管理窗口、文件面板、剪贴板和本地存储，WKWebView 加载应用包内的编辑器。构建需要 Apple Silicon Mac 和 Xcode Command Line Tools。使用本地画布无需 Node、网络服务或模型。
 
 ```sh
@@ -92,24 +120,24 @@ Swift AppKit 管理窗口、文件面板、剪贴板和本地存储，WKWebView 
 
 ## 自动发布
 
-维护者更新 `mac/Info.plist` 中的版本号和构建号，提交到 `dev` 后推送对应的 `v主版本.次版本.修订号` 标签。[发布工作流](.github/workflows/release.yml) 会校验标签与应用版本、运行测试、构建并检查 DMG，再向 GitHub Release 上传安装包、对应提交的源码 ZIP 和两份 SHA-256 文件。存在 `docs/v版本号.md` 时会使用该文件作为发布说明。普通分支提交不会触发发布。
+提交到 `dev` 会触发 [Windows 打包与启动测试](.github/workflows/release.yml)。发布时同步更新 `mac/Info.plist` 的版本及构建号、`web/app.js` 中的版本和 `windows/package.json` 与锁文件的版本，提交后推送对应的 `v主版本.次版本.修订号` 标签。工作流在 Windows 和 macOS 上分别构建并测试应用，将 EXE、免安装 ZIP、DMG、标签对应的源码 ZIP 和四份 SHA-256 文件上传至 GitHub Releases。`docs/v版本号.md` 用作发布说明。普通分支提交不会发布版本。
 
 已有标签尚未生成 Release 时，在 [Release Zhitu](https://github.com/QingYang1807/Zhitu/actions/workflows/release.yml) 选择 **Run workflow**，保留 `dev` 并填入标签名。工作流会检出该标签的源码进行构建，不会移动标签或覆盖已发布的版本。
 
-只有在托管 Mac 不可用时才需要备用流程。在本机从目标标签构建，运行下方的原生自测并执行 `./scripts/dmg.sh`。在该标签的 GitHub Release 草稿中只附上已验证的 DMG，再手动运行工作流，额外填写本地产生的 64 位 SHA-256 值。Actions 会在 Linux 上验证版本、运行数据测试并核对草稿附件的哈希值，然后从目标标签生成源码包、上传校验文件并发布草稿。常规推送标签仍会在 Mac 上自动构建和测试。
+只有在托管 Mac 不可用时才需要备用流程。在本机从目标标签构建，运行下方的原生自测并执行 `./scripts/dmg.sh`。在该标签的 GitHub Release 草稿中只附上已验证的 DMG，再手动运行工作流，额外填写本地产生的 64 位 SHA-256 值。Actions 仍会在 Windows 构建并测试两个发行包，并在 Linux 上验证版本、运行数据测试并核对草稿附件的哈希值，然后从目标标签生成源码包、上传校验文件并发布草稿。常规推送标签仍会在 Mac 上自动构建和测试。
 
 ## 测试
 
-原生自测使用独立的临时画布目录和具名剪贴板。数据测试需要 Node.js，浏览器测试需要 Playwright 和 Chromium，先运行原生自测生成测试图片。
+Mac 原生自测使用独立的临时画布目录和具名剪贴板。数据测试需要 Node.js，浏览器测试需要 Playwright 和 Chromium，先运行原生自测生成测试图片。
 
 ```sh
 dist/枝图.app/Contents/MacOS/Zhitu --self-test
 cd tests
-node --test model.cjs
+node --test model.cjs windows.cjs
 node editor.cjs
 node studio.cjs
 ```
 
 在仓库目录运行 `dist/枝图.app/Contents/MacOS/Zhitu --self-test --local-model` 可附加本地模型验证，需本机 Ollama 已提供 `qwen3.5:4b`。该测试使用示例数据，密钥暂存在测试进程中。
 
-详见 [图数据协议](docs/format.md)、[设计与核验记录](docs/DESIGN.md) 和 [1.1.0 发布说明](docs/v1.1.0.md)。应用内置 [Rough.js](web/vendor/rough.LICENSE)、[Lucide 图标](web/vendor/lucide.LICENSE)、[ECharts](web/vendor/echarts.LICENSE)、[Dagre](web/vendor/dagre.LICENSE) 和 [pako](web/vendor/pako.LICENSE)，对应许可文本随应用分发。
+详见 [图数据协议](docs/format.md)、[设计与核验记录](docs/DESIGN.md) 和 [1.2.0 发布说明](docs/v1.2.0.md)。应用内置 [Rough.js](web/vendor/rough.LICENSE)、[Lucide 图标](web/vendor/lucide.LICENSE)、[ECharts](web/vendor/echarts.LICENSE)、[Dagre](web/vendor/dagre.LICENSE) 和 [pako](web/vendor/pako.LICENSE)，对应许可文本随应用分发。
