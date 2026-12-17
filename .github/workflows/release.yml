@@ -3,13 +3,22 @@ name: Release Zhitu
 on:
   push:
     tags:
-      - 'v*.*.*'
+      - 'v[0-9]+.[0-9]+.[0-9]+'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing version tag (e.g. v1.1.0)
+        required: true
+        type: string
+
+env:
+  RELEASE_TAG: ${{ inputs.tag || github.ref_name }}
 
 permissions:
   contents: write
 
 concurrency:
-  group: release-${{ github.ref }}
+  group: release-${{ inputs.tag || github.ref_name }}
   cancel-in-progress: false
 
 jobs:
@@ -21,19 +30,28 @@ jobs:
       run:
         shell: bash
     steps:
+      - name: Validate release tag
+        run: |
+          if [[ ! "$RELEASE_TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::Expected an existing vMAJOR.MINOR.PATCH tag"
+            exit 1
+          fi
+
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
         with:
+          ref: refs/tags/${{ env.RELEASE_TAG }}
           persist-credentials: false
 
       - name: Check version and architecture
         run: |
           set -euo pipefail
           version="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' mac/Info.plist)"
-          if [[ ! "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ || "$GITHUB_REF_NAME" != "v$version" ]]; then
+          if [[ "$RELEASE_TAG" != "v$version" ]]; then
             echo "::error::Tag must match CFBundleShortVersionString (v$version)"
             exit 1
           fi
           test "$(uname -m)" = arm64
+          git rev-parse HEAD
           echo "VERSION=$version" >> "$GITHUB_ENV"
 
       - name: Test diagram data
@@ -64,13 +82,13 @@ jobs:
           set -euo pipefail
           dmg="dist/Zhitu-${VERSION}-macOS-arm64.dmg"
           source_zip="dist/Zhitu-${VERSION}-source.zip"
-          notes="docs/$GITHUB_REF_NAME.md"
+          notes="docs/$RELEASE_TAG.md"
           if [[ -s "$notes" ]]; then
             details=(--notes-file "$notes")
           else
             details=(--generate-notes)
           fi
-          gh release create "$GITHUB_REF_NAME" --verify-tag --title "枝图 $VERSION" \
+          gh release create "$RELEASE_TAG" --verify-tag --title "枝图 $VERSION" \
             "${details[@]}" "$dmg" "$dmg.sha256" "$source_zip" "$source_zip.sha256"
-          gh release view "$GITHUB_REF_NAME" --json url,assets \
+          gh release view "$RELEASE_TAG" --json url,assets \
             --jq '.url, (.assets[] | "- " + .name)' >> "$GITHUB_STEP_SUMMARY"

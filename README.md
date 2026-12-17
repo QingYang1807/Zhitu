@@ -94,6 +94,8 @@ Swift AppKit 管理窗口、文件面板、剪贴板和本地存储，WKWebView 
 
 维护者更新 `mac/Info.plist` 中的版本号和构建号，提交到 `dev` 后推送对应的 `v主版本.次版本.修订号` 标签。[发布工作流](.github/workflows/release.yml) 会校验标签与应用版本、运行测试、构建并检查 DMG，再向 GitHub Release 上传安装包、对应提交的源码 ZIP 和两份 SHA-256 文件。存在 `docs/v版本号.md` 时会使用该文件作为发布说明。普通分支提交不会触发发布。
 
+已有标签尚未生成 Release 时，在 [Release Zhitu](https://github.com/QingYang1807/Zhitu/actions/workflows/release.yml) 选择 **Run workflow**，保留 `dev` 并填入标签名。工作流会检出该标签的源码进行构建，不会移动标签或覆盖已发布的版本。
+
 ## 测试
 
 原生自测使用独立的临时画布目录和具名剪贴板。数据测试需要 Node.js，浏览器测试需要 Playwright 和 Chromium，先运行原生自测生成测试图片。
