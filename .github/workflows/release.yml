@@ -159,6 +159,9 @@ jobs:
         run: |
           set -euo pipefail
           for name in "Zhitu-${VERSION}-Windows-x64-Setup.exe" "Zhitu-${VERSION}-Windows-x64.zip"; do
+            # Older tags wrote CRLF. macOS shasum treats the CR as part of the filename.
+            tr -d '\r' < "$name.sha256" > "$name.sha256.lf"
+            mv "$name.sha256.lf" "$name.sha256"
             shasum -a 256 -c "$name.sha256"
           done
 

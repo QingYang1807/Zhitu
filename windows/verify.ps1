@@ -35,6 +35,6 @@ Write-Host "Verified silent uninstall"
 
 foreach ($name in "$prefix-Setup.exe","$prefix.zip") {
     $hash = (Get-FileHash -Algorithm SHA256 "$dist/$name").Hash.ToLowerInvariant()
-    "$hash  $name" | Set-Content "$dist/$name.sha256" -Encoding ascii
+    "$hash  $name`n" | Set-Content "$dist/$name.sha256" -Encoding ascii -NoNewline
     Write-Host "$hash  $name"
 }
