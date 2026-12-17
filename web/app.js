@@ -64,6 +64,7 @@ const shapes = {
   pen: ["Pencil", "笔迹"],
   text: ["Type", "文字"],
   image: ["Image", "图片"],
+  chart: ["LayoutTemplate", "数据图表"],
   arrow: ["ArrowUpRight", "连接线"],
 }
 const canvas = $("#canvas"),
@@ -82,6 +83,7 @@ const state = {
   tx: 0,
   ty: 0,
   grid: true,
+  guides: true,
   snap: false,
   ready: false,
   style: {},
@@ -132,13 +134,16 @@ function controls() {
     .join("")
   $("#history").innerHTML = button("undo", "Undo2", "撤销  ⌘Z") + button("redo", "Redo2", "重做  ⇧⌘Z")
   $("#actions").innerHTML =
+    button("gallery", "LayoutTemplate", "图表模板", "outline", "<span>图表</span>") +
     button("png", "Image", "复制图片  ⇧⌘C", "outline", "<span>复制图片</span>") +
-    button("ai", "Sparkles", "复制 AI 数据  ⇧⌘A", "primary", "复制 AI 数据") +
-    button("import", "ClipboardPaste", "导入 AI 数据  ⇧⌘V", "", "<span>导入</span>") +
+    button("ai", "Copy", "复制 AI 数据  ⇧⌘A", "outline", "<span>复制 AI 数据</span>") +
+    button("studio", "Sparkles", "AI 绘图", "primary", "AI 绘图") +
+    button("import", "ClipboardPaste", "导入 draw.io 或 AI 数据  ⇧⌘V", "", "<span>导入</span>") +
     button("export", "Download", "导出文件", "outline", "<span>导出</span>" + icon("ChevronDown", 14))
   $("#left").innerHTML =
     button("layers", "Layers", "图层") +
     button("grid", "Grid3x3", "显示或隐藏网格") +
+    button("guides", "AlignCenterVertical", "智能对齐参考线 · 按住 ⌥ 暂停吸附") +
     button("snap", "MousePointerSquareDashed", "吸附到 10 像素网格") +
     sep +
     button("help", "CircleHelp", "快捷键与帮助  ?")
@@ -210,7 +215,7 @@ function fit() {
 function renderUI() {
   $("#title").innerHTML = "<span>" + esc(state.graph.title) + "</span>" + icon("ChevronDown", 15)
   for (const key of ["undo", "redo"]) $("[data-act=" + key + "]").disabled = !state[key].length
-  for (const key of ["grid", "snap"]) $("[data-act=" + key + "]").setAttribute("aria-pressed", state[key])
+  for (const key of ["grid", "snap", "guides"]) $("[data-act=" + key + "]").setAttribute("aria-pressed", state[key])
   const empty = !state.graph.nodes.length && !state.graph.edges.length
   for (const key of ["png", "ai"]) $("[data-act=" + key + "]").disabled = empty
   $("#empty").hidden = !empty || state.tool !== "select" || !!state.editing
@@ -226,7 +231,20 @@ function render() {
 function overlay() {
   const z = state.z,
     graph = state.graph
-  const pieces = []
+  const pieces = (state.drag?.guides || []).map(
+    (g) =>
+      '<line x1="' +
+      g[0] +
+      '" y1="' +
+      g[1] +
+      '" x2="' +
+      g[2] +
+      '" y2="' +
+      g[3] +
+      '" stroke="#dd4798" stroke-width="' +
+      1.4 / z +
+      '" stroke-dasharray="5 3" pointer-events="none"/>',
+  )
   const stroke = 'stroke="#7755ee" stroke-width="' + 1.5 / z + '"'
   const dot = (p, attr, r = 4) =>
     '<circle cx="' + p[0] + '" cy="' + p[1] + '" r="' + r / z + '" fill="white" ' + stroke + " " + attr + "/>"
@@ -545,12 +563,36 @@ function inspector() {
       .map(([v, t]) => button("prop:" + key + ":" + v, "", t, (n[key] ?? base) === v ? "active" : "", t))
       .join("") +
     "</div>"
-  const node = n.type && n.type !== "pen" && n.type !== "image",
+  const node = n.type && !["pen", "image", "chart"].includes(n.type),
     edge = !n.type,
-    hasShape = items.some((i) => i.type && !["image", "text", "pen"].includes(i.type))
+    hasShape = items.some((i) => i.type && !["image", "text", "pen", "chart"].includes(i.type))
   const title = items.length === 1 ? shapes[n.type || "arrow"][1] : "已选 " + items.length + " 项"
   let html = '<div class="row heading">' + title + button("collapse", "X", "收起属性") + "</div>"
-  if (items.some((i) => i.type !== "image" && i.type !== "text")) {
+  const units = Arrange.groups(items)
+  if (units.length > 1) {
+    html +=
+      '<h4>对齐</h4><div class="row">' +
+      [
+        "AlignStartVertical",
+        "AlignCenterVertical",
+        "AlignEndVertical",
+        "AlignStartHorizontal",
+        "AlignCenterHorizontal",
+        "AlignEndHorizontal",
+      ]
+        .map((ico, i) => button("align:" + i, ico, ["左对齐", "水平居中", "右对齐", "顶对齐", "垂直居中", "底对齐"][i]))
+        .join("") +
+      "</div>"
+    if (units.length >= 3)
+      html +=
+        '<div class="row distribute">' +
+        button("align:6", "", "水平等距", "outline", "水平等距") +
+        button("align:7", "", "垂直等距", "outline", "垂直等距") +
+        "</div>"
+  }
+  if (items.length === 1 && n.type === "chart")
+    html += button("edit", "SquarePen", "编辑图表数据", "primary dataEdit", "编辑图表数据")
+  if (items.some((i) => !["image", "chart", "text"].includes(i.type))) {
     html += "<h4>描边</h4>" + palette("stroke", stroke, "#30374d")
     html +=
       "<h4>线宽</h4>" +
@@ -622,21 +664,6 @@ function inspector() {
         (node ? button("symbols", n.icon || "Shapes", "添加或更换图标", "", "图标") : "") +
         "</div>"
   }
-  if (items.filter((i) => i.type).length > 1) {
-    html +=
-      '<h4>对齐</h4><div class="row">' +
-      [
-        "AlignStartVertical",
-        "AlignCenterVertical",
-        "AlignEndVertical",
-        "AlignStartHorizontal",
-        "AlignCenterHorizontal",
-        "AlignEndHorizontal",
-      ]
-        .map((ico, i) => button("align:" + i, ico, ["左对齐", "水平居中", "右对齐", "顶对齐", "垂直居中", "底对齐"][i]))
-        .join("") +
-      "</div>"
-  }
   panel.innerHTML =
     html +
     '<hr><div class="row">' +
@@ -702,13 +729,15 @@ async function download(kind) {
   const graph = kind === "ai.json" ? Diagram.exchange(state.graph, state.selection) : current()
   const filename = graph.title.replace(/[\/\\:]/g, "_") + (state.selection.size ? "-选区" : "") + "." + kind
   const value =
-    kind === "png"
-      ? await Draw.png(graph)
-      : kind === "svg"
-        ? Draw.svg(graph, false)
-        : kind === "mmd"
-          ? Diagram.mermaid(graph)
-          : JSON.stringify(graph, null, 2)
+    kind === "drawio"
+      ? Drawio.encode(graph)
+      : kind === "png"
+        ? await Draw.png(graph)
+        : kind === "svg"
+          ? Draw.svg(graph, false)
+          : kind === "mmd"
+            ? Diagram.mermaid(graph)
+            : JSON.stringify(graph, null, 2)
   if (native) {
     if (!(await bridge("export", { filename, kind, value }))) return
   } else {
@@ -746,10 +775,11 @@ function dialog(title, html, wide = false) {
   if (!modal.open) modal.showModal()
 }
 function showImport(input = "") {
+  if (input.trimStart().startsWith("<")) return importDrawio(input)
   dialog(
     "导入图数据",
-    '<p>粘贴 AI 返回的 JSON 或打开枝图文件。预览无误后再应用，当前画布上的修改可以撤销。</p><div class="cols"><textarea id="json" aria-label="图数据 JSON" placeholder="在这里粘贴 JSON 或 Markdown 代码块…" spellcheck="false"></textarea><div id="preview">图形预览</div></div><div id="report" role="status"></div><footer>' +
-      button("open", "FolderOpen", "打开文件", "outline", "打开文件") +
+    '<p>打开 .drawio、XML、枝图文件，或粘贴 AI 返回的 JSON。</p><div class="cols"><textarea id="json" aria-label="图数据 JSON" placeholder="在这里粘贴 JSON 或 Markdown 代码块…" spellcheck="false"></textarea><div id="preview">图形预览</div></div><div id="report" role="status"></div><footer>' +
+      button("open", "FolderOpen", "打开文件", "outline", "打开 draw.io / JSON") +
       '<div class="grow"></div><select id="mode" aria-label="导入方式"><option value="new">新建画布</option><option value="merge">按 ID 合并</option><option value="replace">替换当前画布</option></select><button class="primary" id="apply" disabled>确认导入</button></footer>',
     true,
   )
@@ -851,7 +881,7 @@ function showImport(input = "") {
 function help() {
   dialog(
     "使用枝图",
-    '<p>框选或按 ⇧ 多选。拖动图形四周的圆点可连接其他图形，拖动方块可调整大小。双击形状或线条即可输入文字。</p><hr><p><b>与 AI 协作</b>　复制 AI 数据，粘贴到对话中再说明需求。将回复的 JSON 粘回画布，检查预览后应用。未选中时复制整图，选中时包含选区内的连线及所选连线两端的节点。图片只传引用，完整 JSON 文件含原图。</p><div class="keys">' +
+    '<p>在「图表」中使用模板，双击统计图可改数据。在「AI 绘图」中配置兼容模型，讨论或直接生成图表。用 ⌘O 导入 draw.io 文件。</p><p>多选后可对齐、等距分布。按住 ⌥ 拖动暂停智能对齐。拖动图形四周的圆点可连接其他图形，拖动方块可调整大小。双击形状或线条即可输入文字。</p><hr><p><b>与 AI 协作</b>　复制 AI 数据，粘贴到对话中再说明需求。将回复的 JSON 粘回画布，检查预览后应用。未选中时复制整图，选中时包含选区内的连线及所选连线两端的节点。图片只传引用，完整 JSON 文件含原图。</p><div class="keys">' +
       [
         ["复制图片", "⇧ ⌘ C"],
         ["复制 AI 数据", "⇧ ⌘ A"],
@@ -937,12 +967,13 @@ async function openFile(imageOnly) {
     return showImport(file.value)
   }
   const field = $("#openfile")
-  field.accept = (imageOnly ? "" : ".json,.zhitu,") + "image/png,image/jpeg"
+  field.accept = (imageOnly ? "" : ".json,.zhitu,.drawio,.xml,") + "image/png,image/jpeg"
   field.value = ""
   field.click()
 }
 async function pasteText(text) {
   if (!text.trim()) return
+  if (/^\s*<(?:\?xml|mxfile|mxGraphModel|diagram)\b/i.test(text)) return importDrawio(text)
   if (/^\s*[{[]/.test(text) || text.includes("\x60\x60\x60")) {
     if (text.includes('"zhitu/elements"')) {
       const graph = Diagram.parse(text)
@@ -982,17 +1013,19 @@ async function action(cmd, anchor = $("#title")) {
     return property(name, v === "true" ? true : v === "false" ? false : name === "width" ? Number(v) : v)
   }
   if (cmd.startsWith("align:")) {
-    const nodes = chosen().filter((n) => n.type),
-      i = Number(value),
-      pos = i < 3 ? "x" : "y",
-      size = i < 3 ? "w" : "h",
-      ratio = (i % 3) / 2
-    const min = Math.min(...nodes.map((n) => n[pos])),
-      max = Math.max(...nodes.map((n) => n[pos] + n[size]))
-    return change(() => nodes.forEach((n) => (n[pos] = min + (max - min - n[size]) * ratio)))
+    const units = Arrange.groups(chosen())
+    const min = Number(value) >= 6 ? 3 : 2
+    if (units.length < min) return toast("请至少选择 " + min + " 个独立图形或组合")
+    return change(() => Arrange.apply(units, Number(value)))
   }
   const one = chosen()[0]
   switch (cmd) {
+    case "gallery":
+      return gallery()
+    case "studio":
+      return studio()
+    case "provider":
+      return settings()
     case "library":
       return popup(
         menuItem("new", "FilePlus2", "新建画布", "⌘N") +
@@ -1033,6 +1066,7 @@ async function action(cmd, anchor = $("#title")) {
           (state.selection.size ? "导出选区与关联端点" : "导出整图") +
           "</div>" +
           menuItem("save:ai.json", "Sparkles", "AI 数据与编辑指令", "JSON") +
+          menuItem("save:drawio", "Workflow", "draw.io 可编辑文件", "DRAWIO") +
           menuItem("save:json", "FileJson", "可编辑图数据（含图片）", "JSON") +
           menuItem("save:png", "FileImage", "高清图片", "PNG") +
           menuItem("save:svg", "FileCode", "矢量图", "SVG") +
@@ -1045,6 +1079,7 @@ async function action(cmd, anchor = $("#title")) {
       return showImport()
     case "help":
       return help()
+    case "guides":
     case "grid":
     case "snap":
       state[cmd] = !state[cmd]

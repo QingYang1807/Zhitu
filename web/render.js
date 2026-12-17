@@ -356,11 +356,19 @@ const Draw = (() => {
       : ""
     const fill = n.fill || (n.type === "note" ? "#fff0a7" : "#ffffff")
     const frame =
-      n.type === "image"
-        ? '<image width="' + n.w + '" height="' + n.h + '" href="' + n.src + '" preserveAspectRatio="none"/>'
-        : n.type === "text"
-          ? ""
-          : path(shapePath, n, n.type === "pen" ? "none" : fill)
+      n.type === "chart"
+        ? '<image width="' +
+          n.w +
+          '" height="' +
+          n.h +
+          '" href="' +
+          Charts.image(n.chart) +
+          '" preserveAspectRatio="none"/>'
+        : n.type === "image"
+          ? '<image width="' + n.w + '" height="' + n.h + '" href="' + n.src + '" preserveAspectRatio="none"/>'
+          : n.type === "text"
+            ? ""
+            : path(shapePath, n, n.type === "pen" ? "none" : fill)
     const tape = n.tape
       ? '<rect x="' +
         n.w * 0.3 +
@@ -385,7 +393,7 @@ const Draw = (() => {
       shadow +
       frame +
       tape +
-      label(n) +
+      (n.type === "chart" ? "" : label(n)) +
       hit +
       "</g>"
     )

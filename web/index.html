@@ -9,6 +9,7 @@
     />
     <title>枝图</title>
     <link rel="stylesheet" href="style.css" />
+    <link rel="stylesheet" href="studio.css" />
   </head>
   <body>
     <header>
@@ -48,14 +49,24 @@
       <textarea id="editor" rows="1" spellcheck="false" hidden aria-label="编辑文字"></textarea>
       <div id="toast" role="status" hidden></div>
     </main>
-    <input type="file" id="openfile" accept=".json,.zhitu,image/png,image/jpeg" hidden />
+    <input type="file" id="openfile" accept=".json,.zhitu,.xml,.drawio,image/png,image/jpeg" hidden />
     <dialog id="modal"></dialog>
     <script src="vendor/rough.js"></script>
     <script src="vendor/icons.js"></script>
+    <script src="vendor/pako.js"></script>
+    <script src="vendor/dagre.js"></script>
+    <script src="vendor/echarts.js"></script>
+    <script src="arrange.js"></script>
+    <script src="charts.js"></script>
+    <script src="plans.js"></script>
+    <script src="drawio.js"></script>
     <script src="model.js"></script>
     <script src="example.js"></script>
     <script src="render.js"></script>
     <script src="app.js"></script>
+    <script src="gallery.js"></script>
+    <script src="settings.js"></script>
+    <script src="studio.js"></script>
     <script src="interactions.js"></script>
   </body>
 </html>

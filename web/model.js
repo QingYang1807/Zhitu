@@ -11,6 +11,7 @@ const Diagram = (() => {
     "note",
     "pen",
     "image",
+    "chart",
   ]
   const symbols = [
     "MessageCircleMore",
@@ -81,7 +82,7 @@ const Diagram = (() => {
       instructions:
         '这是枝图的可编辑画布。按我的下一条需求修改。请仅返回 JSON 增量，格式 {"format":"zhitu/patch-1","base":"' +
         revision(g) +
-        '","nodes":[],"edges":[],"remove":[]}。nodes 和 edges 按 id 新增或局部更新，只写变化字段。删除用 remove 里的 id，删节点会删关联边。范围 selection 时仅展示了局部。节点 {id,type,x,y,w,h,text} 为左上角和尺寸，单位 px，向右下为正，type 可选 rect/round/ellipse/diamond/triangle/hexagon/database/note/text。可选 fill、stroke、color 使用 #RRGGBB，font 为字号，sketch 为布尔。边 {id,from,to,label,route,arrow}，端点为节点 id 或 [x,y]，route 为 straight/elbow，arrow 为布尔。不要改动未提及的内容。图片 asset 仅为本地引用。',
+        '","nodes":[],"edges":[],"remove":[]}。nodes 和 edges 按 id 新增或局部更新，只写变化字段。删除用 remove 里的 id，删节点会删关联边。范围 selection 时仅展示了局部。节点 {id,type,x,y,w,h,text} 为左上角和尺寸，单位 px，向右下为正，type 可选 rect/round/ellipse/diamond/triangle/hexagon/database/note/text。可选 fill、stroke、color 使用 #RRGGBB，font 为字号，sketch 为布尔。边 {id,from,to,label,route,arrow}，端点为节点 id 或 [x,y]，route 为 straight/elbow，arrow 为布尔。不要改动未提及的内容。图片 asset 仅为本地引用。统计图 type=chart，编辑数据时传回完整 chart 对象，保留 kind、title、labels、series 数组及各系列的 name 和 values。',
     }
   }
   function requireValue(ok, message) {
@@ -135,6 +136,7 @@ const Diagram = (() => {
         "points",
         "src",
         "asset",
+        "chart",
         "tape",
       ])
       requireValue(types.includes(n.type), n.id + " 的图形类型不支持")
@@ -149,6 +151,8 @@ const Diagram = (() => {
           Array.isArray(n.points) && n.points.length > 1 && n.points.every(point),
           n.id + " 需要至少两个有效的笔迹坐标",
         )
+      if (n.type === "chart") n.chart = Charts.normalize(n.chart)
+      else requireValue(!("chart" in n), "只有数据图表能使用 chart")
       if (n.type === "image") {
         if (n.asset && !n.src) n.src = source?.nodes.find((p) => p.id === n.asset)?.src
         requireValue(

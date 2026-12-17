@@ -17,6 +17,7 @@ final class BranchApp: NSObject, NSApplicationDelegate, WKScriptMessageHandlerWi
     private var window: NSWindow!
     private var web: WKWebView!
     private let testing = CommandLine.arguments.contains("--self-test")
+    private lazy var provider = Provider(testing: testing)
     private lazy var storage: URL = {
         let files = FileManager.default
         if testing { return files.temporaryDirectory.appendingPathComponent("zhitu-test-\(UUID().uuidString)") }
@@ -55,7 +56,7 @@ final class BranchApp: NSObject, NSApplicationDelegate, WKScriptMessageHandlerWi
             window.makeKeyAndOrderFront(nil)
             NSApp.activate(ignoringOtherApps: true)
         } else {
-            DispatchQueue.main.asyncAfter(deadline: .now() + 22) { self.testExit(1, "WebKit timed out") }
+            DispatchQueue.main.asyncAfter(deadline: .now() + (CommandLine.arguments.contains("--local-model") ? 560 : 45)) { self.testExit(1, "WebKit timed out") }
         }
     }
 
@@ -88,6 +89,8 @@ final class BranchApp: NSObject, NSApplicationDelegate, WKScriptMessageHandlerWi
         add(file, "重命名画布…", "", "rename")
         file.addItem(.separator())
         add(file, "导入 AI 数据…", "v", "import", true)
+        add(file, "导入 draw.io…", "", "open")
+        add(file, "导出 draw.io…", "", "save:drawio")
         add(file, "导出 AI 数据…", "", "save:ai.json")
         add(file, "导出 JSON…", "s", "save:json", true)
         add(file, "导出 PNG…", "", "save:png")
@@ -110,6 +113,15 @@ final class BranchApp: NSObject, NSApplicationDelegate, WKScriptMessageHandlerWi
         edit.addItem(.separator())
         add(edit, "复制图片", "c", "png", true)
         add(edit, "复制 AI 数据", "a", "ai", true)
+        let arrange = submenu("排列")
+        for (index, name) in ["左对齐","水平居中","右对齐","顶对齐","垂直居中","底对齐","水平等距","垂直等距"].enumerated() {
+            add(arrange, name, "", "align:\(index)")
+        }
+        add(arrange, "切换智能对齐参考线", "", "guides")
+        let charts = submenu("绘图")
+        add(charts, "图表模板…", "", "gallery")
+        add(charts, "AI 绘图…", "j", "studio")
+        add(charts, "模型设置…", ",", "provider")
         let view = submenu("显示")
         add(view, "放大", "=", "in")
         add(view, "缩小", "-", "out")
@@ -201,6 +213,8 @@ final class BranchApp: NSObject, NSApplicationDelegate, WKScriptMessageHandlerWi
         let key = body["key"] as? String ?? ""
         do {
             switch action {
+            case "modelSettings", "saveProvider", "listModels", "generate", "stopModel":
+                try provider.handle(action, body, reply: replyHandler)
             case "list": replyHandler(try list(), nil)
             case "read": replyHandler(try String(contentsOf: board(key), encoding: .utf8), nil)
             case "reveal":
@@ -217,7 +231,7 @@ final class BranchApp: NSObject, NSApplicationDelegate, WKScriptMessageHandlerWi
             case "paste": replyHandler(try paste(),nil)
             case "open":
                 let panel = NSOpenPanel()
-                panel.allowedContentTypes = body["imageOnly"] as? Bool == true ? [.png, .jpeg] : [.json, .png, .jpeg, UTType(filenameExtension: "zhitu") ?? .json]
+                panel.allowedContentTypes = body["imageOnly"] as? Bool == true ? [.png, .jpeg] : [.json, .png, .jpeg, .xml, UTType(filenameExtension: "drawio") ?? .xml, UTType(filenameExtension: "zhitu") ?? .json]
                 panel.allowsMultipleSelection = false
                 panel.beginSheetModal(for: window) { result in
                     guard result == .OK, let url = panel.url else { replyHandler(false,nil); return }
@@ -285,6 +299,78 @@ final class BranchApp: NSObject, NSApplicationDelegate, WKScriptMessageHandlerWi
             let snap = try await web.takeSnapshot(configuration: nil)
             if let data = snap.tiffRepresentation, let rep = NSBitmapImageRep(data: data) {
                 try rep.representation(using: .png, properties: [:])?.write(to: out.appendingPathComponent("mac.png"))
+            }
+            let checks = try await web.callAsyncJavaScript("""
+              const kinds=Object.keys(Plans.names)
+              for(const k of kinds){
+                const s=Plans.build(Plans.sample(k))
+                const xml=Drawio.encode(s)
+                const result=Drawio.decode(Drawio.pages(xml)[0]).graph
+                if(result.nodes.length!==s.nodes.length||result.edges.length!==s.edges.length) throw Error('draw.io '+k)
+                if(!Draw.svg(result).includes('<svg'))throw Error('svg '+k)
+              }
+              const plot=Plans.build(Plans.sample('box'))
+              const image=await Draw.png(plot)
+              if(!image.startsWith("data:image/png"))throw Error('chart PNG')
+              return kinds.length
+            """, arguments: [:], in: nil, contentWorld: .page)
+            print("Chart rendering and draw.io round trips: \(checks ?? "")")
+            if CommandLine.arguments.contains("--local-model") {
+                let flow = try await web.callAsyncJavaScript("""
+                  const local={base:'http://127.0.0.1:11434',model:'qwen3.5:4b',apiKey:'local-synthetic-key'}
+                  await settings()
+                  document.querySelector('#baseUrl').value=local.base
+                  document.querySelector('#apiKey').value=local.apiKey
+                  document.querySelector('#requestModels').click()
+                  while(document.querySelector('#requestModels').disabled)await new Promise(r=>setTimeout(r,100))
+                  const choice=document.querySelector('#modelChoice')
+                  const models=Array.from(choice.options,o=>o.value)
+                  if(!models.includes(local.model))throw Error("local model missing "+document.querySelector('#apiStatus').textContent)
+                  choice.value=local.model;choice.dispatchEvent(new Event('change'))
+                  document.querySelector('#keep').click()
+                  for(let i=0;i<100&&!document.querySelector('#send');i++)await new Promise(r=>setTimeout(r,50))
+                  const config=await bridge('modelSettings')
+                  if(config.model!==local.model||config.base!==local.base+'/v1'||JSON.stringify(config).includes(local.apiKey))throw Error("model settings")
+
+                  async function send(mode,kind,prompt,draw=false){
+                    document.querySelector('[data-mode="'+mode+'"]').click()
+                    const type=document.querySelector('#chartKind')
+                    type.value=kind;type.dispatchEvent(new Event('change'))
+                    document.querySelector('#prompt').value=prompt
+                    document.querySelector(draw?'#make':'#send').click()
+                    await new Promise(r=>setTimeout(r,100))
+                    while(document.querySelector('#resetChat').disabled)await new Promise(r=>setTimeout(r,200))
+                    const error=document.querySelector('#chatError').textContent
+                    if(error)throw Error(error)
+                    return conversation.history.at(-1).display
+                  }
+                  const question=await send("ask","flow","我想画一个审批流程图，请先问我一个问题。")
+                  const pace=document.querySelector('#pace')
+                  pace.value='step';pace.dispatchEvent(new Event('change'))
+                  await send("ask","flow","申请、主管审批、通过后归档、未通过退回修改。现在生成图。",true)
+                  if(!conversation.graph?.edges.length||conversation.index!==1)throw Error("no flow")
+                  document.querySelector('#next').click()
+                  if(conversation.index!==2)throw Error("step")
+                  const count=conversation.graph.nodes.length
+                  const brain=await send("brain","auto","为社区图书馆想三个吸引读者的主题活动。简单列出即可。")
+                  pace.value='all';pace.dispatchEvent(new Event('change'))
+                  await send("direct","pie","现在改画借阅占比饼图，文学50，科学30，历史20。")
+                  const c=conversation.graph.nodes[0].chart
+                  if(c?.kind!=="pie"||c.series[0].values.reduce((a,b)=>a+b,0)!==100)throw Error("pie")
+                  document.querySelector('#useAI').click()
+                  await new Promise(r=>setTimeout(r,100))
+                  await save()
+                  await openDoc(state.key)
+                  if(state.graph.nodes[0].chart.kind!=='pie')throw Error('apply and reload')
+                  if(JSON.stringify(Diagram.exchange(state.graph,new Set())).includes(local.apiKey))throw Error('privacy')
+                  await studio()
+                  return [models.length,question,count,brain,c.labels]
+                """, arguments: [:], in: nil, contentWorld: .page)
+                let chat = try await web.takeSnapshot(configuration: nil)
+                if let data = chat.tiffRepresentation, let rep = NSBitmapImageRep(data: data) {
+                    try rep.representation(using: .png, properties: [:])?.write(to: out.appendingPathComponent("ai-chat.png"))
+                }
+                print("Models, Q&A, steps, brainstorming and pie: \(flow ?? "")")
             }
             testExit(0,"Native WebKit, storage, AI patch, undo, pasteboard OK \(result ?? "") PNG \(bitmap.pixelsWide)x\(bitmap.pixelsHigh)")
         } catch {

@@ -16,7 +16,7 @@ fi
 cp mac/Info.plist "$APP/Contents/"
 cp build/Zhitu.icns "$RES/"
 ditto web "$RES/web"
-swiftc -O -parse-as-library -swift-version 5 -module-cache-path "$PWD/build/module-cache" -target arm64-apple-macos14.0 -framework AppKit -framework WebKit mac/main.swift -o "$MAC/Zhitu"
+swiftc -O -parse-as-library -swift-version 5 -module-cache-path "$PWD/build/module-cache" -target arm64-apple-macos14.0 -framework AppKit -framework WebKit mac/main.swift mac/Provider.swift -o "$MAC/Zhitu"
 plutil -lint "$APP/Contents/Info.plist"
 codesign --force --sign - --identifier local.qingyang.zhitu "$APP"
 codesign --verify --strict --verbose=2 "$APP"

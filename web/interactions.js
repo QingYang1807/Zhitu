@@ -25,6 +25,7 @@ function hit(p) {
 }
 function edit(n, before = Diagram.copy(state.graph)) {
   if (!n || ["pen", "image"].includes(n.type)) return
+  if (n.type === "chart") return gallery(n)
   state.editing = { id: n.id, before }
   const p = screen(n.type ? Draw.mid(n) : Draw.labelAt(Draw.route(n, state.graph)))
   const width = limit((n.w || 180) * state.z, 170, Math.min(520, canvas.clientWidth - 20))
@@ -255,12 +256,20 @@ function updateDrag(e) {
     case "erase":
       return erase(e)
     case "move":
-      move(drag.before, p[0] - start[0], p[1] - start[1])
+      move(
+        drag.before,
+        ...Arrange.snap(
+          drag,
+          state.selection,
+          [p[0] - start[0], p[1] - start[1]],
+          state.guides && !e.altKey ? 5 / state.z : 0,
+        ),
+      )
       break
     case "resize": {
       const old = Diagram.find(drag.before, n.id)
       const anchor = [old.x + (drag.handle.includes("w") ? old.w : 0), old.y + (drag.handle.includes("n") ? old.h : 0)]
-      if (e.shiftKey || n.type === "image")
+      if (e.shiftKey || n.type === "image" || n.type === "chart")
         p[1] = anchor[1] + ((p[1] >= anchor[1] ? 1 : -1) * Math.abs(p[0] - anchor[0]) * old.h) / old.w
       Object.assign(n, box(anchor, p))
       if (n.type === "pen") n.points = old.points.map((q) => [(q[0] * n.w) / old.w, (q[1] * n.h) / old.h])
@@ -348,7 +357,7 @@ canvas.oncontextmenu = (e) => {
   const some = state.selection.size > 0
   popup(
     (some
-      ? menuItem("edit", "PencilLine", "编辑文字", "↩") +
+      ? menuItem("edit", "PencilLine", chosen()[0]?.type === "chart" ? "编辑数据" : "编辑文字", "↩") +
         menuItem("duplicate", "Copy", "创建副本", "⌘D") +
         menuItem("delete", "Trash2", "删除", "⌫") +
         "<hr>"
