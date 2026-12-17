@@ -24,7 +24,7 @@ concurrency:
 jobs:
   release:
     name: Test, package and publish for Apple Silicon
-    runs-on: macos-15
+    runs-on: macos-26
     timeout-minutes: 20
     defaults:
       run:
