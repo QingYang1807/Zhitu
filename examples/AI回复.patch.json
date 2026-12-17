@@ -1,0 +1,14 @@
+{
+  "format": "zhitu/patch-1",
+  "base": "81b86795",
+  "nodes": [
+    {
+      "id": "answer",
+      "text": "检索知识库并回答"
+    },
+    {
+      "id": "human",
+      "text": "人工专员跟进"
+    }
+  ]
+}

@@ -1,0 +1,383 @@
+{
+  "format": "zhitu/1",
+  "title": "智能客服分流方案",
+  "nodes": [
+    {
+      "id": "title",
+      "color": "#21243c",
+      "font": 34,
+      "bold": true,
+      "type": "text",
+      "x": 0,
+      "y": 0,
+      "w": 335,
+      "h": 52,
+      "text": "用户咨询处理流程",
+      "align": "left"
+    },
+    {
+      "id": "underline",
+      "stroke": "#b5a1ff",
+      "width": 5,
+      "type": "pen",
+      "x": 1,
+      "y": 51,
+      "w": 242,
+      "h": 9,
+      "points": [
+        [
+          0,
+          7
+        ],
+        [
+          32,
+          4
+        ],
+        [
+          79,
+          2
+        ],
+        [
+          129,
+          2
+        ],
+        [
+          175,
+          1
+        ],
+        [
+          210,
+          2
+        ],
+        [
+          242,
+          5
+        ]
+      ]
+    },
+    {
+      "id": "ray1",
+      "stroke": "#8563ee",
+      "width": 3.5,
+      "type": "pen",
+      "x": 283,
+      "y": 2,
+      "w": 5,
+      "h": 13,
+      "points": [
+        [
+          0,
+          13
+        ],
+        [
+          5,
+          0
+        ]
+      ]
+    },
+    {
+      "id": "ray2",
+      "stroke": "#8563ee",
+      "width": 3.5,
+      "type": "pen",
+      "x": 295,
+      "y": 12,
+      "w": 12,
+      "h": 9,
+      "points": [
+        [
+          0,
+          9
+        ],
+        [
+          12,
+          0
+        ]
+      ]
+    },
+    {
+      "id": "ray3",
+      "stroke": "#8563ee",
+      "width": 3.5,
+      "type": "pen",
+      "x": 300,
+      "y": 28,
+      "w": 14,
+      "h": 2,
+      "points": [
+        [
+          0,
+          2
+        ],
+        [
+          14,
+          0
+        ]
+      ]
+    },
+    {
+      "id": "question",
+      "stroke": "#4779dd",
+      "width": 2,
+      "font": 19,
+      "bold": true,
+      "sketch": true,
+      "type": "round",
+      "x": 0,
+      "y": 205,
+      "w": 148,
+      "h": 104,
+      "text": "用户提问",
+      "fill": "#e5f0ff",
+      "icon": "MessageCircleMore"
+    },
+    {
+      "id": "classify",
+      "stroke": "#7951d7",
+      "width": 2,
+      "font": 19,
+      "bold": true,
+      "sketch": true,
+      "type": "round",
+      "x": 221,
+      "y": 205,
+      "w": 158,
+      "h": 104,
+      "text": "AI 识别意图",
+      "fill": "#efe8ff",
+      "icon": "Bot"
+    },
+    {
+      "id": "decision",
+      "stroke": "#ca8a21",
+      "width": 2,
+      "font": 19,
+      "bold": true,
+      "sketch": true,
+      "type": "diamond",
+      "x": 449,
+      "y": 176,
+      "w": 186,
+      "h": 162,
+      "text": "能否自动\n解决？",
+      "fill": "#fff3ce",
+      "icon": ""
+    },
+    {
+      "id": "answer",
+      "stroke": "#1b9977",
+      "width": 2,
+      "font": 19,
+      "bold": true,
+      "sketch": true,
+      "type": "round",
+      "x": 719,
+      "y": 86,
+      "w": 159,
+      "h": 104,
+      "text": "知识库应答",
+      "fill": "#ddf8ed",
+      "icon": "BookOpen"
+    },
+    {
+      "id": "human",
+      "stroke": "#e57c48",
+      "width": 2,
+      "font": 19,
+      "bold": true,
+      "sketch": true,
+      "type": "round",
+      "x": 719,
+      "y": 324,
+      "w": 159,
+      "h": 104,
+      "text": "转人工客服",
+      "fill": "#ffebdf",
+      "icon": "Headset"
+    },
+    {
+      "id": "resolved",
+      "stroke": "#487be2",
+      "width": 2,
+      "font": 19,
+      "bold": true,
+      "sketch": true,
+      "type": "ellipse",
+      "x": 969,
+      "y": 194,
+      "w": 126,
+      "h": 126,
+      "text": "问题解决",
+      "fill": "#e5f0ff",
+      "icon": "CircleCheck"
+    },
+    {
+      "id": "tip",
+      "stroke": "none",
+      "color": "#574319",
+      "font": 17,
+      "type": "note",
+      "x": 121,
+      "y": 400,
+      "w": 207,
+      "h": 113,
+      "text": "置信度低于 80% 时\n优先转人工",
+      "fill": "#fff0a7",
+      "tape": true
+    },
+    {
+      "id": "hint",
+      "stroke": "#736c8a",
+      "width": 2.1,
+      "type": "pen",
+      "x": 337,
+      "y": 342,
+      "w": 66,
+      "h": 103,
+      "points": [
+        [
+          0,
+          101
+        ],
+        [
+          17,
+          99
+        ],
+        [
+          37,
+          93
+        ],
+        [
+          50,
+          84
+        ],
+        [
+          59,
+          70
+        ],
+        [
+          63,
+          53
+        ],
+        [
+          59,
+          35
+        ],
+        [
+          50,
+          21
+        ],
+        [
+          37,
+          11
+        ],
+        [
+          17,
+          2
+        ]
+      ]
+    },
+    {
+      "id": "hintHead",
+      "stroke": "#736c8a",
+      "width": 2.1,
+      "type": "pen",
+      "x": 351,
+      "y": 340,
+      "w": 20,
+      "h": 21,
+      "points": [
+        [
+          20,
+          0
+        ],
+        [
+          0,
+          2
+        ],
+        [
+          10,
+          21
+        ]
+      ]
+    }
+  ],
+  "edges": [
+    {
+      "id": "ask",
+      "stroke": "#3f475c",
+      "width": 2.2,
+      "sketch": true,
+      "from": "question",
+      "to": "classify",
+      "route": "straight",
+      "arrow": true
+    },
+    {
+      "id": "check",
+      "stroke": "#3f475c",
+      "width": 2.2,
+      "sketch": true,
+      "from": "classify",
+      "to": "decision",
+      "route": "straight",
+      "arrow": true
+    },
+    {
+      "id": "yes",
+      "stroke": "#3f475c",
+      "color": "#168364",
+      "width": 2.2,
+      "font": 16,
+      "bold": true,
+      "sketch": true,
+      "from": "decision",
+      "to": "answer",
+      "label": "是",
+      "route": "elbow",
+      "arrow": true,
+      "start": "top",
+      "end": "left"
+    },
+    {
+      "id": "no",
+      "stroke": "#3f475c",
+      "color": "#ca6235",
+      "width": 2.2,
+      "font": 16,
+      "bold": true,
+      "sketch": true,
+      "from": "decision",
+      "to": "human",
+      "label": "否",
+      "route": "elbow",
+      "arrow": true,
+      "start": "bottom",
+      "end": "left"
+    },
+    {
+      "id": "automatic",
+      "stroke": "#3f475c",
+      "width": 2.2,
+      "sketch": true,
+      "from": "answer",
+      "to": "resolved",
+      "route": "elbow",
+      "arrow": true,
+      "start": "right",
+      "end": "top"
+    },
+    {
+      "id": "manual",
+      "stroke": "#3f475c",
+      "width": 2.2,
+      "sketch": true,
+      "from": "human",
+      "to": "resolved",
+      "route": "elbow",
+      "arrow": true,
+      "start": "right",
+      "end": "bottom"
+    }
+  ]
+}

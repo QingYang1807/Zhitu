@@ -1,0 +1,12 @@
+/build/
+/dist/
+/artifacts/
+/node_modules/
+/.DS_Store
+.DS_Store
+.env
+.env.*
+*.log
+*.p12
+*.p8
+*.mobileprovision
