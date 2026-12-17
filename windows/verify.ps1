@@ -10,8 +10,11 @@ function Test-ZhituPackage([string]$directory) {
         if (!(Test-Path (Join-Path $directory $file))) { throw "Missing $file in $directory" }
     }
     if ((Get-Item $exe).VersionInfo.ProductVersion -notlike "$version*") { throw "Unexpected executable version" }
-    $process = Start-Process -FilePath $exe -ArgumentList "--self-test" -PassThru
+    $stdout = Join-Path $root "stdout.log"
+    $stderr = Join-Path $root "stderr.log"
+    $process = Start-Process -FilePath $exe -ArgumentList "--self-test" -PassThru -RedirectStandardOutput $stdout -RedirectStandardError $stderr
     if (!$process.WaitForExit(90000)) { throw "Launch timed out: $directory" }
+    Get-Content -Path $stdout, $stderr -Tail 30
     if ($process.ExitCode -ne 0) { throw "Smoke test failed in $directory with exit code $($process.ExitCode)" }
     Write-Host "Verified packaged app, version, 44 templates, native clipboard, storage and protected model key in $directory"
 }

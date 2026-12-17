@@ -31,7 +31,6 @@
     ],
     "win": {
       "icon": "icon.png",
-      "publisherName": "林清扬 · Lin Qingyang",
       "artifactName": "Zhitu-${version}-Windows-x64.${ext}"
     },
     "nsis": {
